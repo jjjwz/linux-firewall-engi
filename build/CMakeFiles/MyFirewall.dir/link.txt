@@ -1,0 +1,1 @@
+/usr/bin/c++     CMakeFiles/MyFirewall.dir/main.cpp.o CMakeFiles/MyFirewall.dir/firewall_state.cpp.o CMakeFiles/MyFirewall.dir/firewall_engine.cpp.o CMakeFiles/MyFirewall.dir/web_server.cpp.o CMakeFiles/MyFirewall.dir/nat_module.cpp.o  -o MyFirewall  /usr/lib/x86_64-linux-gnu/libpcap.so /usr/lib/x86_64-linux-gnu/libmaxminddb.so -lpthread 

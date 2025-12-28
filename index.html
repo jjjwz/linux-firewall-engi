@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NUAA Firewall Console v2</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --sidebar-bg: rgba(30, 41, 59, 0.7);
+            --card-bg: rgba(30, 41, 59, 0.5);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-color: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+            --danger-color: #ef4444;
+            --success-color: #22c55e;
+            --border-color: rgba(148, 163, 184, 0.1);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.05);
+            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.15);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.1) 0%, transparent 50%);
+            background-size: 40px 40px, 40px 40px, 100% 100%;
+            background-attachment: fixed;
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            letter-spacing: -0.01em;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+
+        /* 侧边栏样式 */
+        .sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            backdrop-filter: blur(12px);
+            border-right: var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 0;
+            z-index: 10;
+        }
+
+        .brand {
+            font-size: 22px;
+            font-weight: 700;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-menu {
+            list-style: none;
+            flex: 1;
+            padding: 0 12px;
+        }
+
+        .nav-item {
+            padding: 14px 16px;
+            margin-bottom: 4px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-left: none;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            transform: translateX(2px);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0.1) 0%, transparent 100%);
+            color: var(--accent-color);
+            border-left: 3px solid var(--accent-color);
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .view-section {
+            display: none;
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+            to { opacity: 1; transform: translateY(0); filter: blur(0); }
+        }
+
+        h2 {
+            margin-bottom: 24px;
+            font-weight: 600;
+            font-size: 24px;
+            color: #fff;
+            border-bottom: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        h2::before {
+            content: '';
+            display: block;
+            width: 4px;
+            height: 24px;
+            background: var(--accent-gradient);
+            border-radius: 2px;
+        }
+
+        /* 卡片与表格通用样式 */
+        .card {
+            background-color: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        /* Spotlight Effect Layer */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 16px;
+            padding: 1px; /* border width */
+            background: radial-gradient(
+                600px circle at var(--mouse-x, 0) var(--mouse-y, 0),
+                rgba(255, 255, 255, 0.15),
+                transparent 40%
+            );
+            -webkit-mask: 
+                linear-gradient(#fff 0 0) content-box, 
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+        
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+            /* border-color: rgba(255,255,255,0.1); */ /* Handled by spotlight */
+        }
+
+        /* 流量统计卡片 Grid */
+        .traffic-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.6) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 16px;
+            padding: 1px;
+            background: radial-gradient(
+                400px circle at var(--mouse-x, 0) var(--mouse-y, 0),
+                rgba(255, 255, 255, 0.3),
+                transparent 40%
+            );
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .stat-card:hover::before { opacity: 1; }
+
+        .stat-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+        .stat-value { font-size: 28px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+        .stat-icon { font-size: 32px; opacity: 0.8; }
+
+        .control-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            background: rgba(15, 23, 42, 0.3);
+            padding: 16px;
+            border-radius: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            border: var(--glass-border);
+        }
+
+        input, select {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 8px;
+            outline: none;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus { 
+            border-color: var(--accent-color); 
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        
+        button:active { transform: scale(0.98); }
+
+        .btn-primary { 
+            background: var(--accent-gradient); 
+            color: #fff; 
+            box-shadow: 0 4px 6px -1px rgba(14, 165, 233, 0.3);
+        }
+        .btn-primary:hover { 
+            filter: brightness(1.1); 
+            box-shadow: 0 6px 8px -1px rgba(14, 165, 233, 0.4);
+        }
+        
+        .btn-danger { 
+            background-color: rgba(239, 68, 68, 0.1); 
+            color: #ef4444; 
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            padding: 6px 12px;
+            font-size: 12px; 
+        }
+        .btn-danger:hover { 
+            background-color: #ef4444; 
+            color: white;
+        }
+
+        table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        th { 
+            text-align: left; 
+            color: var(--text-secondary); 
+            padding: 16px; 
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1); 
+            font-size: 12px; 
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+        }
+        td { 
+            padding: 16px; 
+            border-bottom: 1px solid rgba(148, 163, 184, 0.05); 
+            font-size: 14px; 
+            color: var(--text-primary);
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255, 255, 255, 0.02); }
+
+        /* 协议分布条 */
+        .protocol-bar-container {
+            height: 12px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 6px;
+            overflow: hidden;
+            display: flex;
+            margin: 20px 0;
+        }
+        .p-bar { height: 100%; transition: width 0.5s ease-out; }
+        .bg-tcp { background-color: #3b82f6; }
+        .bg-udp { background-color: #8b5cf6; }
+        .bg-icmp { background-color: #f59e0b; }
+        .bg-other { background-color: #64748b; }
+        
+        .legend { display: flex; gap: 20px; font-size: 13px; color: var(--text-secondary); }
+        .legend span { display: flex; align-items: center; gap: 6px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+        /* 日志终端样式 */
+        .log-panel {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+            height: calc(100vh - 220px); 
+            overflow-y: auto;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+            font-size: 13px;
+            line-height: 1.6;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        #alerts_log { display: none; } 
+
+        .log-item { margin-bottom: 4px; word-wrap: break-word; white-space: pre-wrap; display: flex; align-items: flex-start; }
+        .log-item::before { content: '>'; color: #30363d; margin-right: 10px; user-select: none; }
+        
+        .log-TCP { color: #58a6ff; } 
+        .log-UDP { color: #bc8cff; } 
+        .log-ICMP { color: #d29922; } 
+        .log-BLOCK, .log-BLOCK-QQ, .log-BLOCK-URL, .log-BLOCK-P2P, .log-IDS-SCAN, .log-GEOIP { 
+            color: #ff7b72; 
+            font-weight: 600; 
+            background: rgba(255, 123, 114, 0.1); 
+            padding: 0 6px; 
+            border-radius: 4px;
+        }
+        .log-SPOOF { color: #d2a8ff; font-weight: bold; }
+        .log-NAT { color: #38bdf8; font-weight: bold; }
+
+        /* 标签样式 */
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .badge-block { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); }
+        .badge-allow { background: rgba(34, 197, 94, 0.1); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.2); }
+        
+        .log-toggle {
+            display: flex;
+            background: rgba(255,255,255,0.05);
+            padding: 4px;
+            border-radius: 8px;
+        }
+        .log-toggle button {
+            flex: 1;
+            padding: 8px 16px;
+            background-color: transparent;
+            color: var(--text-secondary);
+            font-size: 13px;
+            border-radius: 6px;
+            box-shadow: none;
+        }
+        .log-toggle button:hover { background-color: rgba(255,255,255,0.05); }
+        .log-toggle button.active {
+            background-color: rgba(255,255,255,0.1);
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 应用控制开关样式 */
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(30, 41, 59, 0.4);
+            padding: 20px;
+            border-radius: 12px;
+            border: var(--glass-border);
+            margin-bottom: 16px;
+            transition: background 0.2s;
+        }
+        .setting-item:hover { background: rgba(30, 41, 59, 0.6); }
+
+        .setting-label {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .setting-label span:first-child { font-weight: 500; font-size: 15px; }
+        .setting-desc { font-size: 13px; color: var(--text-secondary); }
+
+        .toggle-switch { position: relative; display: inline-block; width: 52px; height: 28px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-switch label {
+            position: absolute; cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255, 255, 255, 0.1);
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .toggle-switch label:before {
+            position: absolute;
+            content: "";
+            height: 20px; width: 20px;
+            left: 4px; bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .toggle-switch input:checked + label { background: var(--accent-gradient); }
+        .toggle-switch input:checked + label:before {
+            transform: translateX(24px);
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="brand">
+            <span>🔥</span> NUAA Firewall
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item active" onclick="switchTab('dashboard')">
+                <span>🏠</span> 首页
+            </li>
+            <li class="nav-item" onclick="switchTab('acl')">
+                <span>🛡️</span> 访问控制 (ACL)
+            </li>
+            <li class="nav-item" onclick="switchTab('mac')">
+                <span>🔒</span> 安全绑定 (IP-MAC)
+            </li>
+            <li class="nav-item" onclick="switchTab('url')">
+                <span>🌐</span> URL 过滤
+            </li>
+            <li class="nav-item" onclick="switchTab('app')">
+                <span>🚦</span> 应用层控制
+            </li>
+            <li class="nav-item" onclick="switchTab('nat')">
+                <span>🔄</span> NAT 配置
+            </li>
+            <li class="nav-item" onclick="switchTab('bandwidth')">
+                <span>🚀</span> 带宽控制
+            </li>
+            <li class="nav-item" onclick="switchTab('geoip')">
+                <span>🌍</span> GeoIP 阻断
+            </li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        
+        <div id="view-dashboard" class="view-section active">
+            <h2>网络流量实时监控 (Traffic Monitor)</h2>
+            
+            <div class="traffic-grid">
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Total RX (接收)</div>
+                        <div class="stat-value" id="val-rx">0 MB</div>
+                    </div>
+                    <div class="stat-icon" style="color:#4caf50">⬇</div>
+                </div>
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Total TX (发送)</div>
+                        <div class="stat-value" id="val-tx">0 MB</div>
+                    </div>
+                    <div class="stat-icon" style="color:#2196f3">⬆</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom:15px; color:#ddd;">实时速率 (Live Speed)</h3>
+                <div class="chart-container" style="position: relative; height: 400px; width: 100%;">
+                    <canvas id="trafficChart" style="width: 100%; height: 100%;"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom:15px; color:#ddd;">协议分布 (Protocol Distribution)</h3>
+                <div class="protocol-bar-container">
+                    <div class="p-bar bg-tcp" id="bar-tcp" style="width: 0%"></div>
+                    <div class="p-bar bg-udp" id="bar-udp" style="width: 0%"></div>
+                    <div class="p-bar bg-icmp" id="bar-icmp" style="width: 0%"></div>
+                    <div class="p-bar bg-other" id="bar-other" style="width: 0%"></div>
+                </div>
+                <div class="legend">
+                    <span><span class="dot bg-tcp"></span>TCP <span id="pct-tcp">0%</span></span>
+                    <span><span class="dot bg-udp"></span>UDP <span id="pct-udp">0%</span></span>
+                    <span><span class="dot bg-icmp"></span>ICMP <span id="pct-icmp">0%</span></span>
+                    <span><span class="dot bg-other"></span>Other <span id="pct-other">0%</span></span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="color:#ddd;">📊 实时日志监控 (Real-time Logs)</h3>
+                    <div class="log-toggle">
+                        <button id="btn_toggle_all" class="active" onclick="toggleLogView('all')">所有流量</button>
+                        <button id="btn_toggle_alerts" onclick="toggleLogView('alerts')">仅看告警</button>
+                    </div>
+                </div>
+                
+                <div id="logs" class="log-panel">Waiting for traffic...</div>
+                <div id="alerts_log" class="log-panel">Waiting for alerts...</div>
+            </div>
+        </div>
+
+        <div id="view-acl" class="view-section">
+            <h2>🛡️ ACL Rule Management</h2>
+            <div class="card">
+                <div class="control-bar">
+                    <input type="text" id="src_ip" placeholder="源IP (* 表示所有)" style="width: 150px;">
+                    <select id="proto">
+                        <option value="*">所有协议</option>
+                        <option value="TCP">TCP</option>
+                        <option value="UDP">UDP</option>
+                        <option value="ICMP">ICMP</option>
+                    </select>
+                    <input type="text" id="dst_port" placeholder="目的端口 (* 表示所有)" style="width: 120px;">
+                    <input type="text" id="dst_ip" placeholder="目的IP (* 表示所有)" style="width: 150px;">
+                    <select id="action">
+                        <option value="BLOCK">阻断</option>
+                        <option value="ALLOW">允许</option>
+                    </select>
+                    <input type="text" id="time_start" placeholder="开始时间 (HH:MM)" style="width: 120px;">
+                    <input type="text" id="time_end" placeholder="结束时间 (HH:MM)" style="width: 120px;">
+                    <button class="btn-primary" onclick="addRule()">添加规则</button>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>源IP</th>
+                            <th>协议</th>
+                            <th>目的IP</th>
+                            <th>目的端口</th>
+                            <th>动作</th>
+                            <th>时间范围</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rulesTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="view-mac" class="view-section">
+            <h2>🔒 IP-MAC Binding</h2>
+            <div class="card">
+                <div class="control-bar">
+                    <input type="text" id="bind_ip" placeholder="IP地址 (如 192.168.1.100)" style="width: 180px;">
+                    <input type="text" id="bind_mac" placeholder="MAC地址 (如 00:11:22:33:44:55)" style="width: 220px;">
+                    <button class="btn-primary" onclick="addMacBinding()">添加绑定</button>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>IP地址</th>
+                            <th>MAC地址</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="macTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="view-url" class="view-section">
+            <h2>🌐 URL Filtering</h2>
+            <div class="card">
+                <div class="control-bar">
+                    <input type="text" id="block_url" placeholder="URL或关键词 (如 www.baidu.com)" style="flex: 1; max-width: 400px;">
+                    <button class="btn-primary" onclick="addUrl()">添加到黑名单</button>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>阻断的URL/关键词</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="urlTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="view-app" class="view-section">
+            <h2>🚦 Application Control</h2>
+            <div class="card">
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <span>P2P 应用过滤</span>
+                        <span class="setting-desc">阻止 BitTorrent 等常见 P2P 协议</span>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle_p2p">
+                        <label for="toggle_p2p"></label>
+                    </label>
+                </div>
+                
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <span>QQ 应用过滤</span>
+                        <span class="setting-desc">阻止 QQ/TIM 等即时通信软件 (OICQ 协议)</span>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle_qq">
+                        <label for="toggle_qq"></label>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-nat" class="view-section">
+            <h2>🔄 NAT Configuration</h2>
+            
+            <div class="card" style="margin-top: 20px;">
+                <h3>NAT 规则列表</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>类型</th>
+                            <th>源 IP:端口</th>
+                            <th>转换后 IP:端口</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="natTable"></tbody>
+                </table>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <h3>添加 NAT 规则 (SNAT/DNAT)</h3>
+                <div class="form-grid">
+                    <select id="nat_type">
+                        <option value="SNAT">SNAT (源地址转换)</option>
+                        <option value="DNAT">DNAT (目的地址转换)</option>
+                    </select>
+                    <input type="text" id="nat_orig_ip" placeholder="原始 IP (例如: 192.168.1.5)">
+                    <input type="number" id="nat_orig_port" placeholder="原始端口">
+                    <input type="text" id="nat_trans_ip" placeholder="转换后 IP">
+                    <input type="number" id="nat_trans_port" placeholder="转换后端口">
+                    <button class="btn-primary" onclick="addNatRule()">添加规则</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-bandwidth" class="view-section">
+            <h2>🚀 Bandwidth Control (Rate Limiting)</h2>
+            <div class="card">
+                <div class="control-bar">
+                    <input type="text" id="ratelimit_ip" placeholder="目标 IP (如 192.168.1.100)" style="width: 250px;">
+                    <input type="number" id="ratelimit_val" placeholder="限制速率 (KB/s)" style="width: 200px;">
+                    <button class="btn-primary" onclick="addRateLimit()">添加限制规则</button>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>受限 IP 地址</th>
+                            <th>最大带宽 (KB/s)</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rateLimitTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="view-geoip" class="view-section">
+            <h2>🌍 GeoIP Blocking</h2>
+            <div class="card">
+                <h3>已屏蔽的国家或地区 (Blocked Countries or Regions)</h3>
+                <div id="geoip_list" style="display: flex; gap: 10px; flex-wrap: wrap; margin: 15px 0;">
+                    <!-- Tags will be injected here -->
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <h3>添加屏蔽国家或地区</h3>
+                <div class="form-grid" style="grid-template-columns: 1fr auto;">
+                    <select id="geoip_code_select">
+                        <option value="">-- 选择常见国家或地区 --</option>
+                        <option value="CN">🇨🇳 中国 (CN)</option>
+                        <option value="US">🇺🇸 美国 (US)</option>
+                        <option value="RU">🇷🇺 俄罗斯 (RU)</option>
+                        <option value="JP">🇯🇵 日本 (JP)</option>
+                        <option value="KR">🇰🇷 韩国 (KR)</option>
+                        <option value="GB">🇬🇧 英国 (GB)</option>
+                        <option value="DE">🇩🇪 德国 (DE)</option>
+                        <option value="FR">🇫🇷 法国 (FR)</option>
+                        <option value="CA">🇨🇦 加拿大 (CA)</option>
+                        <option value="AU">🇦🇺 澳大利亚 (AU)</option>
+                        <option value="BR">🇧🇷 巴西 (BR)</option>
+                        <option value="IN">🇮🇳 印度 (IN)</option>
+                        <option value="SG">🇸🇬 新加坡 (SG)</option>
+                        <option value="HK">🇭🇰 香港 (HK)</option>
+                        <option value="TW">🇹🇼 台湾 (TW)</option>
+                    </select>
+                    <button class="btn-primary" onclick="addGeoIPBlock()">添加屏蔽</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 移除外部 CDN 依赖 -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
+    <script>
+        // 工具函数：获取输入框值（处理空值）
+        function val(id) {
+            const el = document.getElementById(id);
+            return el ? el.value.trim() : '';
+        }
+
+        // 【V3 修正】API 请求封装（统一处理错误和空数据）
+        async function api(url, method = 'GET') {
+            try {
+                // 确保对 GET 请求使用 'no-store' 来禁用缓存
+                const response = await fetch(url, { 
+                    method: method, 
+                    cache: 'no-store' 
+                });
+
+                if (!response.ok) {
+                    console.error('API 响应错误:', response.status, url);
+                    return (method === 'GET') ? [] : "ERROR"; // GET 期望数组，POST 期望文本
+                }
+                
+                const contentType = response.headers.get("content-type");
+                
+                // GET 请求期望 JSON
+                if (method === 'GET' && contentType && contentType.includes("application/json")) {
+                    const data = await response.json();
+                    return data; // 【V5 修正】允许返回对象
+                } 
+                // POST 请求和 p2p_status GET 请求期望纯文本
+                else {
+                    return await response.text(); // 返回 "OK" 或 "true"/"false"
+                }
+            } catch (error) {
+                console.error('API 请求失败:', url, error);
+                return (method === 'GET') ? [] : "ERROR";
+            }
+        }
+
+        // 切换标签页
+        function switchTab(tabId) {
+            // 隐藏所有页面
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            // 取消所有菜单激活状态
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            // 激活当前页面和菜单
+            const viewEl = document.getElementById('view-' + tabId);
+            if (viewEl) viewEl.classList.add('active');
+            const menuItems = document.querySelectorAll('.nav-item');
+            const tabIndexMap = {
+                'dashboard': 0,
+                // 'logs': 1, // 已合并到 dashboard
+                'acl': 1,
+                'mac': 2,
+                'url': 3,
+                'app': 4,
+                'nat': 5,
+                'bandwidth': 6,
+                'geoip': 7
+            };
+            
+            const index = tabIndexMap[tabId];
+            if (index !== undefined && menuItems[index]) {
+                menuItems[index].classList.add('active');
+            }
+
+            // 切换 Tab 时加载数据
+            if (tabId === 'acl') loadRules();
+            if (tabId === 'mac') loadMacs();
+            if (tabId === 'url') loadUrls();
+            if (tabId === 'nat') loadNatRules();
+            if (tabId === 'bandwidth') loadRateLimits();
+            if (tabId === 'geoip') loadGeoIP();
+        }
+
+        // 日志视图切换
+        function toggleLogView(type) {
+            const allLog = document.getElementById('logs');
+            const alertLog = document.getElementById('alerts_log');
+            const btnAll = document.getElementById('btn_toggle_all');
+            const btnAlert = document.getElementById('btn_toggle_alerts');
+
+            if (type === 'all') {
+                allLog.style.display = 'block';
+                alertLog.style.display = 'none';
+                btnAll?.classList.add('active');
+                btnAlert?.classList.remove('active');
+            } else {
+                allLog.style.display = 'none';
+                alertLog.style.display = 'block';
+                btnAll?.classList.remove('active');
+                btnAlert?.classList.add('active');
+            }
+        }
+
+        // -------------------------- ACL 规则管理 --------------------------
+        async function loadRules() {
+            const rules = await api('/api/rules');
+            const tableEl = document.getElementById('rulesTable');
+            if (!tableEl) return;
+
+            tableEl.innerHTML = rules.map((rule, index) => `
+                <tr>
+                    <td>${rule.src_ip || '*'}</td>
+                    <td>${rule.protocol || '*'}</td>
+                    <td>${rule.dst_ip || '*'}</td>
+                    <td>${rule.port === 65536 ? '所有' : rule.port || '所有'}</td>
+                    <td><span class="badge badge-${rule.action?.toLowerCase() || 'block'}">${rule.action || '阻断'}</span></td>
+                    <td>${rule.time_start === "-1" ? '始终生效' : `${rule.time_start} - ${rule.time_end}`}</td>
+                    <td><button class="btn-danger" onclick="deleteRule(${index})">删除</button></td>
+                </tr>
+            `).join('');
+        }
+
+        async function addRule() {
+            // 【V3 修正】从 val() 读取，空字符串 '' 会被 || '*' 捕获
+            const src_ip = val('src_ip') || '*';
+            const proto = val('proto') || '*';
+            const dst_ip = val('dst_ip') || '*';
+            const dst_port_val = val('dst_port');
+            const action = val('action') || 'BLOCK';
+            const time_start = val('time_start') || '-1';
+            const time_end = val('time_end') || '-1';
+
+            // 时间格式验证
+            if (time_start !== '-1' && !isValidTimeFormat(time_start)) {
+                alert("开始时间格式错误（应为 HH:MM）");
+                return;
+            }
+            if (time_end !== '-1' && !isValidTimeFormat(time_end)) {
+                alert("结束时间格式错误（应为 HH:MM）");
+                return;
+            }
+
+            // 转换时间为分钟
+            const time_start_min = timeToMin(time_start);
+            const time_end_min = timeToMin(time_end);
+
+            // 时间范围验证
+            if (time_start_min !== -1 && time_end_min !== -1 && time_start_min > time_end_min) {
+                alert("开始时间不能晚于结束时间");
+                return;
+            }
+            
+            // 端口处理
+            const port = (dst_port_val === '*' || dst_port_val === '') ? '65536' : (parseInt(dst_port_val, 10) || 65536).toString();
+            
+            // 构造参数（与后端接口一致）
+            const params = new URLSearchParams({
+                src_ip, proto, dst_ip, port, action,
+                time_start,
+                time_end
+            });
+
+            await api(`/api/add_rule?${params.toString()}`, 'POST');
+            loadRules(); // 刷新规则列表
+        }
+
+        async function deleteRule(index) {
+            await api(`/api/del_rule?index=${index}`, 'POST');
+            loadRules(); // 刷新规则列表
+        }
+
+        // -------------------------- IP-MAC 绑定 --------------------------
+        async function loadMacs() {
+            const bindings = await api('/api/mac_bindings');
+            const tableEl = document.getElementById('macTable');
+            if (!tableEl) return;
+
+            tableEl.innerHTML = bindings.map((binding, index) => `
+                <tr>
+                    <td>${binding.ip || '未知IP'}</td>
+                    <td>${binding.mac || '未知MAC'}</td>
+                    <td><button class="btn-danger" onclick="deleteMac(${index})">删除</button></td>
+                </tr>
+            `).join('');
+        }
+
+        async function addMacBinding() {
+            const ip = val('bind_ip');
+            const mac = val('bind_mac');
+
+            if (!ip || !mac) {
+                alert("IP地址和MAC地址不能为空");
+                return;
+            }
+
+            await api(`/api/add_mac?ip=${encodeURIComponent(ip)}&mac=${encodeURIComponent(mac)}`, 'POST');
+            loadMacs(); // 刷新绑定列表
+        }
+
+        async function deleteMac(index) {
+            await api(`/api/del_mac?index=${index}`, 'POST');
+            loadMacs(); // 刷新绑定列表
+        }
+
+        // -------------------------- URL 过滤 --------------------------
+        async function loadUrls() {
+            const urls = await api('/api/url_blacklist');
+            const tableEl = document.getElementById('urlTable');
+            if (!tableEl) return;
+
+            tableEl.innerHTML = urls.map((url, index) => `
+                <tr>
+                    <td>${url || '未知URL'}</td>
+                    <td><button class="btn-danger" onclick="deleteUrl(${index})">删除</button></td>
+                </tr>
+            `).join('');
+        }
+
+        async function addUrl() {
+            const url = val('block_url');
+            if (!url) {
+                alert("URL或关键词不能为空");
+                return;
+            }
+
+            await api(`/api/add_url?host=${encodeURIComponent(url)}`, 'POST');
+            loadUrls(); // 刷新黑名单
+            document.getElementById('block_url').value = ''; // 清空输入框
+        }
+
+        async function deleteUrl(index) {
+            await api(`/api/del_url?index=${index}`, 'POST');
+            loadUrls(); // 刷新黑名单
+        }
+
+        // -------------------------- 应用层控制 --------------------------
+        
+        // 【V3 修正】修复了 P2P 状态加载
+        async function loadP2PStatus() {
+            try {
+                // P2P 状态
+                const responseP2P = await fetch('/api/p2p_status?_t=' + new Date().getTime(), { cache: 'no-store' });
+                const statusStrP2P = await responseP2P.text();
+                const toggleElP2P = document.getElementById('toggle_p2p');
+                if (toggleElP2P) {
+                    toggleElP2P.checked = (statusStrP2P === 'true');
+                }
+
+                // QQ 状态
+                const responseQQ = await fetch('/api/qq_status?_t=' + new Date().getTime(), { cache: 'no-store' });
+                const statusStrQQ = await responseQQ.text();
+                const toggleElQQ = document.getElementById('toggle_qq');
+                if (toggleElQQ) {
+                    toggleElQQ.checked = (statusStrQQ === 'true');
+                }
+            } catch (e) {
+                console.error("加载应用状态失败:", e);
+            }
+        }
+
+        document.getElementById('toggle_p2p')?.addEventListener('change', async function() {
+            const status = this.checked;
+            await api(`/api/toggle_p2p?status=${status}`, 'POST');
+        });
+
+        document.getElementById('toggle_qq')?.addEventListener('change', async function() {
+            const status = this.checked;
+            await api(`/api/toggle_qq?status=${status}`, 'POST');
+        });
+
+        // -------------------------- NAT 配置 --------------------------
+        async function loadNatRules() {
+            const rules = await api('/api/nat_rules');
+            const tableEl = document.getElementById('natTable');
+            if (!tableEl) return;
+
+            tableEl.innerHTML = rules.map((rule, index) => `
+                <tr>
+                    <td><span class="badge badge-${rule.type === 'SNAT' ? 'allow' : 'block'}">${rule.type}</span></td>
+                    <td>${rule.orig_ip}:${rule.orig_port}</td>
+                    <td>${rule.trans_ip}:${rule.trans_port}</td>
+                    <td><button class="btn-danger" onclick="delNatRule(${index})">删除</button></td>
+                </tr>
+            `).join('');
+        }
+
+        async function addNatRule() {
+            try {
+                const type = val('nat_type');
+                const origIp = val('nat_orig_ip');
+                const origPort = val('nat_orig_port');
+                const transIp = val('nat_trans_ip');
+                const transPort = val('nat_trans_port');
+
+                console.log("Adding NAT Rule:", type, origIp, origPort, transIp, transPort);
+
+                if (!origIp || !origPort || !transIp || !transPort) {
+                    alert("请填写完整的规则信息");
+                    return;
+                }
+
+                const res = await api(`/api/add_nat_rule?type=${type}&orig_ip=${encodeURIComponent(origIp)}&orig_port=${origPort}&trans_ip=${encodeURIComponent(transIp)}&trans_port=${transPort}`, 'POST');
+                
+                if (res !== "OK") {
+                    console.error("Failed to add NAT rule:", res);
+                    alert("添加规则失败，请检查输入或查看控制台日志");
+                    return;
+                }
+
+                // 清空输入框
+                document.getElementById('nat_orig_ip').value = '';
+                document.getElementById('nat_orig_port').value = '';
+                document.getElementById('nat_trans_ip').value = '';
+                document.getElementById('nat_trans_port').value = '';
+                
+                await loadNatRules();
+                alert("规则添加成功！");
+            } catch (e) {
+                console.error("Error in addNatRule:", e);
+                alert("发生错误：" + e.message);
+            }
+        }
+
+        async function delNatRule(index) {
+            if (confirm("确定要删除这条规则吗？")) {
+                await api(`/api/del_nat_rule?index=${index}`, 'POST');
+                loadNatRules();
+            }
+        }
+        
+        // Removed broken saveNatConfig function
+
+        // -------------------------- 带宽控制 --------------------------
+        async function loadRateLimits() {
+            const rules = await api('/api/ratelimit_rules');
+            const tableEl = document.getElementById('rateLimitTable');
+            if (!tableEl) return;
+
+            tableEl.innerHTML = rules.map(rule => `
+                <tr>
+                    <td>${rule.ip}</td>
+                    <td>${rule.limit_kbps} KB/s</td>
+                    <td><button class="btn-danger" onclick="delRateLimit('${rule.ip}')">删除</button></td>
+                </tr>
+            `).join('');
+        }
+
+        async function addRateLimit() {
+            const ip = val('ratelimit_ip');
+            const limit = val('ratelimit_val');
+
+            if (!ip || !limit) {
+                alert("IP地址和限制速率不能为空");
+                return;
+            }
+
+            await api(`/api/add_ratelimit?ip=${encodeURIComponent(ip)}&limit=${limit}`, 'POST');
+            document.getElementById('ratelimit_ip').value = '';
+            document.getElementById('ratelimit_val').value = '';
+            loadRateLimits();
+        }
+
+        async function delRateLimit(ip) {
+            await api(`/api/del_ratelimit?ip=${encodeURIComponent(ip)}`, 'POST');
+            loadRateLimits();
+        }
+
+        // -------------------------- GeoIP 管理 --------------------------
+        async function loadGeoIP() {
+            const blocked = await api('/api/geoip_blocked');
+            const listEl = document.getElementById('geoip_list');
+            if (!listEl) return;
+
+            if (blocked.length === 0) {
+                listEl.innerHTML = '<span style="color: #666; font-style: italic;">暂无屏蔽国家</span>';
+                return;
+            }
+
+            listEl.innerHTML = blocked.map(code => `
+                <div class="badge badge-block" style="display: flex; align-items: center; gap: 8px; padding: 8px 15px;">
+                    <span style="font-size: 16px; font-weight: bold;">${code}</span>
+                    <span style="cursor: pointer; opacity: 0.7; font-size: 12px;" onclick="delGeoIPBlock('${code}')">✕</span>
+                </div>
+            `).join('');
+        }
+
+        async function addGeoIPBlock() {
+            let code = val('geoip_code_select');
+            
+            if (!code || code.length !== 2) {
+                alert("请选择国家");
+                return;
+            }
+            await api(`/api/add_geoip_block?code=${code}`, 'POST');
+            document.getElementById('geoip_code_select').value = '';
+            loadGeoIP();
+        }
+
+        async function delGeoIPBlock(code) {
+            if (confirm(`确定要移除对 ${code} 的屏蔽吗？`)) {
+                await api(`/api/del_geoip_block?code=${code}`, 'POST');
+                loadGeoIP();
+            }
+        }
+
+        // -------------------------- 辅助函数 --------------------------
+        // 时间格式化：分钟 → HH:MM
+        function formatTime(minutes) {
+            if (minutes === -1) return '00:00';
+            const h = Math.floor(minutes / 60).toString().padStart(2, '0');
+            const m = (minutes % 60).toString().padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        // 时间转换：HH:MM → 分钟
+        function timeToMin(timeStr) {
+            if (!timeStr) return -1;
+            if (timeStr === "-1") return -1; // 【V3 修正】处理 -1
+            const [h, m] = timeStr.split(':').map(Number);
+            return isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59 ? -1 : h * 60 + m;
+        }
+
+        // 时间格式验证（HH:MM）
+        function isValidTimeFormat(timeStr) {
+            return /^([01]\d|2[0-3]):([0-5]\d)$/.test(timeStr);
+        }
+
+        // -------------------------- 初始化加载 --------------------------
+        
+        // 【V3 修正】渲染日志的通用函数 (恢复了滚动)
+        const renderLogPanel = (el, logArray) => {
+            if (!el) return;
+            
+            // 检查是否应该滚动
+            const shouldScroll = el.scrollTop + el.clientHeight + 20 >= el.scrollHeight; // 20px 容差
+
+            el.innerHTML = logArray.map(log => {
+                let logClass = 'log-item';
+                if (log.includes('[BLOCK🚫]')) logClass += ' log-BLOCK';
+                if (log.includes('[LIMIT🚫]')) logClass += ' log-BLOCK';
+                if (log.includes('[BLOCK-QQ🚫]')) logClass += ' log-BLOCK-QQ';
+                if (log.includes('[SPOOF💀]')) logClass += ' log-SPOOF';
+                if (log.includes('[BLOCK-URL🚫]')) logClass += ' log-BLOCK-URL';
+                if (log.includes('[BLOCK-P2P🚫]')) logClass += ' log-BLOCK-P2P';
+                if (log.includes('[IDS-SCAN🚨]')) logClass += ' log-IDS-SCAN';
+                if (log.includes('[NAT')) logClass += ' log-NAT';
+                if (log.includes('[TCP]')) logClass += ' log-TCP';
+                if (log.includes('[UDP]')) logClass += ' log-UDP';
+                if (log.includes('[ICMP]')) logClass += ' log-ICMP';
+                if (log.includes('[GeoIP Block')) logClass += ' log-GEOIP';
+                return `<div class="${logClass}">${log || ''}</div>`;
+            }).join('');
+            
+            if (shouldScroll) {
+                el.scrollTop = el.scrollHeight;
+            }
+        };
+
+        // 【V4 修复】定时刷新日志 和 NAT 映射表
+        setInterval(async () => {
+            // 刷新日志
+            const logs = await api('/api/logs');
+            const alerts = await api('/api/alerts');
+            
+            const logEl = document.getElementById('logs');
+            const alertEl = document.getElementById('alerts_log');
+            
+            renderLogPanel(logEl, logs);
+            renderLogPanel(alertEl, alerts);
+            
+            // 【V4 修复】新增：自动刷新 NAT 映射表
+            // (只在 NAT 标签页激活时才刷新，以减少不必要的请求)
+            if (document.getElementById('view-nat')?.classList.contains('active')) {
+                loadNatRules();
+            }
+            
+        }, 1000); // 刷新频率保持 1 秒
+
+        // -------------------------- 流量监控逻辑 (原生 Canvas 实现) --------------------------
+        // 一个轻量级的图表绘制类，无需外部依赖
+        class MiniChart {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.dataRX = new Array(60).fill(0);
+                this.dataTX = new Array(60).fill(0);
+                this.maxVal = 10; // 初始 Y 轴最大值 (KB/s)
+                
+                // 处理高分屏清晰度
+                const dpr = window.devicePixelRatio || 1;
+                const rect = this.canvas.getBoundingClientRect();
+                this.canvas.width = rect.width * dpr;
+                this.canvas.height = rect.height * dpr;
+                this.ctx.scale(dpr, dpr);
+                this.width = rect.width;
+                this.height = rect.height;
+            }
+
+            addData(rx, tx) {
+                this.dataRX.push(rx);
+                this.dataRX.shift();
+                this.dataTX.push(tx);
+                this.dataTX.shift();
+                this.draw();
+            }
+
+            draw() {
+                const ctx = this.ctx;
+                const w = this.width;
+                const h = this.height;
+                const padTop = 30, padBot = 30, padLeft = 60, padRight = 20;
+                const graphW = w - padLeft - padRight;
+                const graphH = h - padTop - padBot;
+
+                // 1. 计算 Y 轴最大值 (动态缩放)
+                let max = Math.max(...this.dataRX, ...this.dataTX);
+                if (max < 10) max = 10;
+                this.maxVal = max * 1.2; // 留 20% 顶部空间
+
+                // 清空画布
+                ctx.clearRect(0, 0, w, h);
+
+                // 2. 绘制网格和坐标轴
+                ctx.lineWidth = 1;
+                
+                // 绘制水平网格线 (5条)
+                ctx.font = '11px Inter, system-ui, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                
+                for (let i = 0; i <= 4; i++) {
+                    const y = padTop + (graphH * i / 4);
+                    const val = this.maxVal * (1 - i / 4);
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(padLeft, y);
+                    ctx.lineTo(w - padRight, y);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+                    if (i === 4) ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)'; // X轴稍微亮一点
+                    ctx.stroke();
+
+                    // Y轴数值
+                    ctx.fillStyle = '#64748b';
+                    ctx.fillText(val.toFixed(1) + ' KB/s', padLeft - 10, y);
+                }
+
+                // 3. 绘制 RX 线 (绿色 -> 青色 渐变)
+                const gradRx = ctx.createLinearGradient(padLeft, 0, w, 0);
+                gradRx.addColorStop(0, '#22c55e');
+                gradRx.addColorStop(1, '#34d399');
+                
+                const fillRx = ctx.createLinearGradient(0, padTop, 0, h - padBot);
+                fillRx.addColorStop(0, 'rgba(34, 197, 94, 0.2)');
+                fillRx.addColorStop(1, 'rgba(34, 197, 94, 0.0)');
+
+                this.drawSmoothLine(this.dataRX, gradRx, fillRx, graphW, graphH, padLeft, padTop);
+                
+                // 4. 绘制 TX 线 (蓝色 -> 天蓝 渐变)
+                const gradTx = ctx.createLinearGradient(padLeft, 0, w, 0);
+                gradTx.addColorStop(0, '#38bdf8');
+                gradTx.addColorStop(1, '#818cf8');
+
+                const fillTx = ctx.createLinearGradient(0, padTop, 0, h - padBot);
+                fillTx.addColorStop(0, 'rgba(56, 189, 248, 0.2)');
+                fillTx.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+                this.drawSmoothLine(this.dataTX, gradTx, fillTx, graphW, graphH, padLeft, padTop);
+
+                // 绘制图例
+                ctx.textAlign = 'left';
+                const legendY = 10;
+                
+                // RX Legend
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath();
+                ctx.arc(w - 160, legendY, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillText('RX (下载)', w - 150, legendY + 1);
+                
+                // TX Legend
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(w - 80, legendY, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillText('TX (上传)', w - 70, legendY + 1);
+            }
+
+            drawSmoothLine(data, color, fillColor, gw, gh, pl, pt) {
+                const ctx = this.ctx;
+                const step = gw / (data.length - 1);
+                
+                ctx.beginPath();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+                
+                // Move to first point
+                let x0 = pl;
+                let y0 = pt + gh - (data[0] / this.maxVal) * gh;
+                ctx.moveTo(x0, y0);
+
+                // Draw curve
+                for (let i = 1; i < data.length; i++) {
+                    const x = pl + i * step;
+                    const y = pt + gh - (data[i] / this.maxVal) * gh;
+                    
+                    // Simple smoothing: use quadratic curve to midpoint
+                    const prevX = pl + (i - 1) * step;
+                    const prevY = pt + gh - (data[i - 1] / this.maxVal) * gh;
+                    
+                    const midX = (prevX + x) / 2;
+                    const midY = (prevY + y) / 2;
+                    
+                    if (i === 1) {
+                        ctx.lineTo(midX, midY); // First segment straight to midpoint
+                    } else {
+                        ctx.quadraticCurveTo(prevX, prevY, midX, midY);
+                    }
+                }
+                // Line to last point
+                const lastX = pl + (data.length - 1) * step;
+                const lastY = pt + gh - (data[data.length - 1] / this.maxVal) * gh;
+                ctx.lineTo(lastX, lastY);
+                
+                ctx.stroke();
+                
+                // Fill area
+                ctx.lineTo(lastX, pt + gh);
+                ctx.lineTo(pl, pt + gh);
+                ctx.closePath();
+                ctx.fillStyle = fillColor;
+                ctx.fill();
+            }
+        }
+
+        let chart;
+        let lastRx = 0, lastTx = 0;
+        let lastTime = Date.now();
+
+        function initChart() {
+            // 初始化自制图表
+            chart = new MiniChart('trafficChart');
+        }
+
+        async function updateTraffic() {
+            try {
+                const stats = await api('/api/traffic_stats');
+                
+                if (!stats || typeof stats.total_rx === 'undefined') {
+                    // console.warn("Invalid stats data");
+                    return;
+                }
+                
+                // 1. 更新总流量卡片
+                if (document.getElementById('val-rx'))
+                    document.getElementById('val-rx').innerText = (stats.total_rx / 1024 / 1024).toFixed(2) + ' MB';
+                if (document.getElementById('val-tx'))
+                    document.getElementById('val-tx').innerText = (stats.total_tx / 1024 / 1024).toFixed(2) + ' MB';
+
+                // 2. 计算实时速率
+                const now = Date.now();
+                const dt = (now - lastTime) / 1000;
+                if (dt > 0 && lastRx > 0) { // 第一次不计算
+                    // 计算 KB/s
+                    let rxSpeed = (stats.total_rx - lastRx) / 1024 / dt;
+                    let txSpeed = (stats.total_tx - lastTx) / 1024 / dt;
+                    
+                    // 防止负数 (如果重启了防火墙，计数器归零)
+                    if (rxSpeed < 0) rxSpeed = 0;
+                    if (txSpeed < 0) txSpeed = 0;
+
+                    // 更新图表
+                    if (chart) {
+                        chart.addData(rxSpeed, txSpeed);
+                    }
+                }
+                
+                lastRx = stats.total_rx;
+                lastTx = stats.total_tx;
+                lastTime = now;
+
+                // 3. 更新协议分布
+                const total = stats.tcp_count + stats.udp_count + stats.icmp_count + stats.other_count;
+                if (total > 0) {
+                    const tcpPct = (stats.tcp_count / total * 100).toFixed(1) + '%';
+                    const udpPct = (stats.udp_count / total * 100).toFixed(1) + '%';
+                    const icmpPct = (stats.icmp_count / total * 100).toFixed(1) + '%';
+                    const otherPct = (stats.other_count / total * 100).toFixed(1) + '%';
+
+                    if (document.getElementById('bar-tcp')) document.getElementById('bar-tcp').style.width = tcpPct;
+                    if (document.getElementById('bar-udp')) document.getElementById('bar-udp').style.width = udpPct;
+                    if (document.getElementById('bar-icmp')) document.getElementById('bar-icmp').style.width = icmpPct;
+                    if (document.getElementById('bar-other')) document.getElementById('bar-other').style.width = otherPct;
+
+                    if (document.getElementById('pct-tcp')) document.getElementById('pct-tcp').innerText = tcpPct;
+                    if (document.getElementById('pct-udp')) document.getElementById('pct-udp').innerText = udpPct;
+                    if (document.getElementById('pct-icmp')) document.getElementById('pct-icmp').innerText = icmpPct;
+                    if (document.getElementById('pct-other')) document.getElementById('pct-other').innerText = otherPct;
+                }
+
+            } catch (e) {
+                console.error("Traffic update failed:", e);
+            }
+        }
+
+        // 初始化加载所有数据
+        window.onload = async () => {
+            initChart();
+            setInterval(updateTraffic, 1000); // 启动流量监控
+
+            loadRules();
+            loadMacs();
+            loadUrls();
+            loadP2PStatus();
+            loadNatRules(); // 修复：应该是 loadNatRules 而不是 loadNatMappings
+            loadGeoIP(); // 添加：加载 GeoIP 数据
+            toggleLogView('all');
+            
+            // Spotlight Effect Handler
+            document.addEventListener('mousemove', e => {
+                document.querySelectorAll('.card, .stat-card').forEach(card => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    card.style.setProperty('--mouse-x', `${x}px`);
+                    card.style.setProperty('--mouse-y', `${y}px`);
+                });
+            });
+        };
+    </script>
+</body>
+</html>
