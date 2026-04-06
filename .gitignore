@@ -1,0 +1,13 @@
+# 忽略编译生成的文件夹
+build/
+bin/
+obj/
+
+# 忽略 IDE 产生的配置文件
+.vs/
+.vscode/
+*.user
+*.sln
+
+# 忽略临时日志
+*.log
